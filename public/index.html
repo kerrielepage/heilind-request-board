@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Heilind Request Board</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #F3F5F9;
+    --surface: #FFFFFF;
+    --ink: #0B1D3A;
+    --ink-muted: #57647B;
+    --line: #DEE4EE;
+    --line-strong: #B9C4D6;
+    --blue: #0046AD;
+    --blue-deep: #00205B;
+    --blue-soft: #E4ECFB;
+    --yellow: #FFC629;
+    --yellow-deep: #C98A00;
+    --yellow-soft: #FFF3D6;
+    --new: #0046AD; --new-soft: #E4ECFB;
+    --progress: #C98A00; --progress-soft: #FFF3D6;
+    --waiting: #5B6B8C; --waiting-soft: #E7EAF2;
+    --done: #1E8A5F; --done-soft: #DFF2E9;
+    --danger: #C4432B;
+    --shadow: 0 1px 2px rgba(11,29,58,0.07), 0 3px 10px rgba(11,29,58,0.05);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{ background:var(--bg); color:var(--ink); font-family:'Inter', -apple-system, sans-serif; min-height:100vh; }
+  .app{max-width:1440px;margin:0 auto;padding:0 0 60px;}
+  header.topbar{ background:var(--blue); color:#fff; padding:18px 28px 0; position:sticky; top:0; z-index:20; box-shadow:0 2px 10px rgba(0,32,91,0.25); }
+  .topbar-inner{display:flex; align-items:flex-end; justify-content:space-between; flex-wrap:wrap; gap:12px;}
+  .brand{display:flex; align-items:center; gap:12px;}
+  .brand-wordmark{ font-family:'Oswald', sans-serif; font-weight:700; font-size:26px; letter-spacing:0.01em; text-transform:uppercase; color:#fff; line-height:1; border-bottom:3px solid var(--yellow); padding-bottom:4px; }
+  .brand-sub{ font-family:'Oswald', sans-serif; font-weight:500; font-size:13px; letter-spacing:0.14em; text-transform:uppercase; color:var(--yellow); margin-left:2px; }
+  .tabs{display:flex; gap:2px; margin-top:16px;}
+  .tab-btn{ font-family:'Oswald', sans-serif; text-transform:uppercase; letter-spacing:0.04em; background:none; border:none; color:rgba(255,255,255,0.6); font-size:14px; font-weight:600; padding:10px 4px 12px; margin-right:26px; cursor:pointer; border-bottom:3px solid transparent; transition:color .15s ease, border-color .15s ease; }
+  .tab-btn.active{color:#fff; border-bottom-color:var(--yellow);}
+  .tab-btn:hover{color:#fff;}
+  .topbar-meta{ font-family:'IBM Plex Mono', monospace; font-size:11px; color:rgba(255,255,255,0.55); }
+  .btn-header{ font-family:'Inter', sans-serif; font-size:12px; font-weight:600; background:rgba(255,255,255,0.14); color:#fff; border:1px solid rgba(255,255,255,0.35); border-radius:6px; padding:7px 12px; cursor:pointer; transition:background .15s ease; }
+  .btn-header:hover{ background:rgba(255,255,255,0.24); }
+  main{padding:24px 28px;}
+  .view{display:none;}
+  .view.active{display:block;}
+  .toolbar{ display:flex; align-items:center; justify-content:space-between; margin-bottom:18px; gap:12px; flex-wrap:wrap; }
+  .toolbar-left{display:flex; align-items:center; gap:10px; flex-wrap:wrap;}
+  .count-pill{ font-family:'IBM Plex Mono', monospace; font-size:12px; color:var(--ink-muted); background:var(--surface); border:1px solid var(--line); padding:5px 10px; border-radius:20px; }
+  select.filter-select{ font-family:'Inter', sans-serif; font-size:13px; color:var(--ink); background:var(--surface); border:1px solid var(--line); border-radius:6px; padding:7px 10px; cursor:pointer; }
+  .btn-primary{ font-family:'Oswald', sans-serif; text-transform:uppercase; letter-spacing:0.03em; font-weight:600; font-size:13px; background:var(--blue); color:#fff; border:none; border-radius:7px; padding:11px 16px; cursor:pointer; display:inline-flex; align-items:center; gap:7px; transition:transform .1s ease, background .15s ease; }
+  .btn-primary:hover{background:var(--blue-deep);}
+  .btn-primary:active{transform:scale(0.98);}
+  .btn-primary.alt{background:var(--yellow); color:var(--blue-deep);}
+  .btn-primary.alt:hover{background:var(--yellow-deep); color:#fff;}
+  .board{ display:grid; grid-template-columns:repeat(4, minmax(260px,1fr)); gap:16px; align-items:start; }
+  @media (max-width:1000px){ .board{grid-template-columns:1fr 1fr;} }
+  @media (max-width:620px){ .board{grid-template-columns:1fr;} }
+  .column{ background:rgba(255,255,255,0.5); border:1px solid var(--line); border-radius:10px; min-height:120px; padding:10px; }
+  .column-head{ display:flex; align-items:center; justify-content:space-between; padding:6px 6px 12px; }
+  .column-title{ font-family:'Oswald', sans-serif; font-weight:600; font-size:13px; text-transform:uppercase; letter-spacing:0.06em; }
+  .column-title.new{color:var(--new);} .column-title.progress{color:var(--progress);} .column-title.waiting{color:var(--waiting);} .column-title.done{color:var(--done);}
+  .column-count{ font-family:'IBM Plex Mono', monospace; font-size:11px; color:var(--ink-muted); background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:1px 7px; }
+  .column-empty{ font-size:12px; color:var(--ink-muted); text-align:center; padding:20px 8px; font-family:'IBM Plex Mono', monospace; }
+  .strip{ background:var(--surface); border:1px solid var(--line); border-left:4px solid var(--new); border-radius:6px; padding:12px 12px 10px; margin-bottom:10px; cursor:pointer; box-shadow:var(--shadow); transition:border-color .15s ease, transform .1s ease; }
+  .strip:hover{border-color:var(--line-strong); transform:translateY(-1px);}
+  .strip.status-new{border-left-color:var(--new);} .strip.status-progress{border-left-color:var(--progress);} .strip.status-waiting{border-left-color:var(--waiting);} .strip.status-done{border-left-color:var(--done); opacity:0.75;}
+  .strip-title{ font-family:'Oswald', sans-serif; font-weight:600; font-size:15px; margin:0 0 6px; line-height:1.3; }
+  .strip.status-done .strip-title{text-decoration:line-through; color:var(--ink-muted);}
+  .strip-meta-row{ display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:8px; }
+  .badge{ font-family:'IBM Plex Mono', monospace; font-size:10px; letter-spacing:0.03em; padding:2px 7px; border-radius:4px; color:var(--ink-muted); background:var(--bg); border:1px solid var(--line); }
+  .badge.milestone{color:var(--yellow-deep); border-color:var(--yellow-soft); background:var(--yellow-soft);}
+  .badge.linked{color:var(--blue); border-color:var(--blue-soft); background:var(--blue-soft); cursor:pointer;}
+  .strip-dates{ font-family:'IBM Plex Mono', monospace; font-size:11px; color:var(--ink-muted); display:flex; justify-content:space-between; padding-top:8px; border-top:1px dashed var(--line); }
+  .strip-dates .due.overdue{color:var(--danger); font-weight:600;}
+  .strip-activity-hint{ font-size:11px; color:var(--ink-muted); margin-top:6px; }
+  .overlay{ position:fixed; inset:0; background:rgba(0,32,91,0.45); display:none; align-items:flex-start; justify-content:center; padding:40px 16px; z-index:100; overflow-y:auto; }
+  .overlay.open{display:flex;}
+  .modal{ background:var(--surface); border-radius:12px; width:100%; max-width:600px; padding:26px 26px 22px; box-shadow:0 20px 60px rgba(0,0,0,0.3); }
+  .modal-head{display:flex; align-items:center; justify-content:space-between; margin-bottom:18px;}
+  .modal-head h2{ font-family:'Oswald', sans-serif; text-transform:uppercase; letter-spacing:0.02em; font-size:18px; margin:0; color:var(--blue-deep); }
+  .icon-btn{ background:none; border:none; cursor:pointer; color:var(--ink-muted); font-size:20px; line-height:1; padding:2px 6px; }
+  .icon-btn:hover{color:var(--ink);}
+  .field{margin-bottom:14px;}
+  .field label{ display:block; font-size:11px; font-weight:600; color:var(--ink-muted); margin-bottom:5px; text-transform:uppercase; letter-spacing:0.06em; font-family:'IBM Plex Mono', monospace; }
+  .field .hint{ font-family:'Inter', sans-serif; font-weight:400; text-transform:none; letter-spacing:0; color:var(--ink-muted); font-size:11px; display:block; margin-top:3px; }
+  .field input[type=text], .field input[type=date], .field textarea, .field select{ width:100%; font-family:'Inter', sans-serif; font-size:14px; color:var(--ink); border:1px solid var(--line); border-radius:7px; padding:9px 10px; background:var(--bg); }
+  .field input:focus, .field textarea:focus, .field select:focus{ outline:2px solid var(--blue); outline-offset:1px; }
+  .field textarea{resize:vertical; min-height:64px; font-family:'Inter', sans-serif;}
+  .field-row{display:flex; gap:12px;}
+  .field-row .field{flex:1;}
+  .modal-actions{display:flex; justify-content:space-between; align-items:center; margin-top:20px;}
+  .btn-secondary{ background:none; border:1px solid var(--line); color:var(--ink-muted); font-family:'Inter', sans-serif; font-size:13px; padding:9px 14px; border-radius:7px; cursor:pointer; }
+  .btn-secondary:hover{border-color:var(--line-strong); color:var(--ink);}
+  .btn-danger{ background:none; border:none; color:var(--danger); font-size:13px; cursor:pointer; font-family:'Inter', sans-serif; }
+  .section-divider{ border:none; border-top:1px solid var(--line); margin:18px 0; }
+  .section-label{ font-family:'Oswald', sans-serif; text-transform:uppercase; letter-spacing:0.06em; font-size:12px; color:var(--blue); margin:0 0 12px; }
+  .activity-log{ max-height:220px; overflow-y:auto; margin-bottom:12px; border:1px solid var(--line); border-radius:8px; padding:4px; background:var(--bg); }
+  .activity-item{ background:var(--surface); border-radius:6px; padding:9px 11px; margin:5px; font-size:13px; line-height:1.4; }
+  .activity-item .ts{ font-family:'IBM Plex Mono', monospace; font-size:10px; color:var(--ink-muted); display:block; margin-bottom:3px; }
+  .activity-empty{ text-align:center; color:var(--ink-muted); font-size:12px; padding:16px; font-family:'IBM Plex Mono', monospace; }
+  .add-activity-row{display:flex; gap:8px;}
+  .add-activity-row textarea{flex:1; min-height:38px;}
+  .add-activity-row button{ font-family:'Oswald', sans-serif; text-transform:uppercase; font-weight:600; font-size:12px; background:var(--blue); color:#fff; border:none; border-radius:7px; padding:0 14px; cursor:pointer; }
+  .notes-list{display:flex; flex-direction:column; gap:10px;}
+  .note-card{ background:var(--surface); border:1px solid var(--line); border-left:4px solid var(--blue); border-radius:8px; padding:14px 16px; box-shadow:var(--shadow); cursor:pointer; }
+  .note-card.action{border-left-color:var(--yellow-deep);}
+  .note-card.done{opacity:0.6;}
+  .note-card-head{display:flex; align-items:flex-start; justify-content:space-between; gap:10px;}
+  .note-title{ font-family:'Oswald', sans-serif; font-weight:600; font-size:15px; margin:0 0 6px; }
+  .note-card.done .note-title{text-decoration:line-through; color:var(--ink-muted);}
+  .note-check{ width:20px; height:20px; border-radius:5px; border:1.5px solid var(--line-strong); flex-shrink:0; cursor:pointer; display:flex; align-items:center; justify-content:center; background:var(--surface); font-size:13px; color:#fff; }
+  .note-check.checked{background:var(--done); border-color:var(--done);}
+  .note-meta-row{display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px;}
+  .note-details{font-size:13px; line-height:1.5; color:var(--ink); margin-bottom:6px; white-space:pre-wrap;}
+  .note-details-label{ font-family:'IBM Plex Mono', monospace; font-size:10px; color:var(--ink-muted); text-transform:uppercase; letter-spacing:0.04em; display:block; margin-bottom:2px; }
+  .note-foot{display:flex; align-items:center; gap:10px; margin-top:8px; padding-top:8px; border-top:1px dashed var(--line);}
+  .note-ts{font-family:'IBM Plex Mono', monospace; font-size:10px; color:var(--ink-muted);}
+  .note-del{ background:none; border:none; color:var(--ink-muted); cursor:pointer; font-size:16px; margin-left:auto; }
+  .note-del:hover{color:var(--danger);}
+  .empty-state{ text-align:center; padding:60px 20px; color:var(--ink-muted); }
+  .empty-state .big{font-family:'Oswald', sans-serif; font-size:16px; color:var(--ink); margin-bottom:6px; text-transform:uppercase;}
+  .sync-pill{ font-family:'IBM Plex Mono', monospace; font-size:11px; padding:5px 10px; border-radius:20px; border:1px solid rgba(255,255,255,0.35); color:#fff; }
+  .sync-pill.ok{ background:rgba(30,138,95,0.35); }
+  .sync-pill.err{ background:rgba(196,67,43,0.5); }
+  .sync-pill.busy{ background:rgba(255,255,255,0.15); }
+  ::-webkit-scrollbar{width:8px; height:8px;}
+  ::-webkit-scrollbar-thumb{background:var(--line-strong); border-radius:4px;}
+  #accessOverlay .modal{max-width:400px; text-align:center;}
+  #accessOverlay p{color:var(--ink-muted); font-size:13px; line-height:1.5;}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div>
+        <div class="brand">
+          <span class="brand-wordmark">Heilind</span>
+          <span class="brand-sub">Request Board</span>
+        </div>
+        <nav class="tabs">
+          <button class="tab-btn active" data-view="board">Requests</button>
+          <button class="tab-btn" data-view="notes">Notes</button>
+        </nav>
+      </div>
+      <div style="display:flex; align-items:center; gap:10px; padding-bottom:12px; flex-wrap:wrap;">
+        <input type="file" id="importFile" accept="application/json" style="display:none;">
+        <button class="btn-header" id="importBtn">Import backup</button>
+        <button class="btn-header" id="exportBtn">Export backup</button>
+        <span class="sync-pill busy" id="syncPill">connecting…</span>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="view active" id="view-board">
+      <div class="toolbar">
+        <div class="toolbar-left">
+          <span class="count-pill" id="totalCount">0 open</span>
+          <select class="filter-select" id="sourceFilter">
+            <option value="all">All sources</option>
+            <option value="Email">Email</option>
+            <option value="Teams">Teams</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+        <button class="btn-primary" id="newRequestBtn">+ New request</button>
+      </div>
+      <div class="board" id="board"></div>
+    </section>
+
+    <section class="view" id="view-notes">
+      <div class="toolbar">
+        <div class="toolbar-left">
+          <span class="count-pill" id="notesCount">0 notes</span>
+        </div>
+        <button class="btn-primary alt" id="newNoteBtn">+ New note</button>
+      </div>
+      <div class="notes-list" id="notesList"></div>
+    </section>
+  </main>
+</div>
+
+<!-- Access code overlay -->
+<div class="overlay open" id="accessOverlay">
+  <div class="modal">
+    <div class="modal-head" style="justify-content:center;">
+      <h2>Heilind Request Board</h2>
+    </div>
+    <p>Enter the access code to connect to your shared board. This is only asked once per device.</p>
+    <div class="field">
+      <input type="text" id="accessCodeInput" placeholder="Access code (leave blank if none set)">
+    </div>
+    <p id="accessError" style="color:var(--danger); display:none;"></p>
+    <button class="btn-primary" style="width:100%; justify-content:center;" id="accessSubmit">Connect</button>
+  </div>
+</div>
+
+<!-- New/Edit Request Modal -->
+<div class="overlay" id="requestOverlay">
+  <div class="modal">
+    <div class="modal-head">
+      <h2 id="modalTitle">New request</h2>
+      <button class="icon-btn" id="closeModal">&times;</button>
+    </div>
+    <div class="field">
+      <label>Title</label>
+      <input type="text" id="f-title" placeholder="e.g. Update Q3 budget tracker">
+    </div>
+    <div class="field-row">
+      <div class="field">
+        <label>Source</label>
+        <select id="f-source"><option>Email</option><option>Teams</option><option>Other</option></select>
+      </div>
+      <div class="field">
+        <label>Status</label>
+        <select id="f-status">
+          <option value="new">New</option>
+          <option value="progress">In progress</option>
+          <option value="waiting">Waiting</option>
+          <option value="done">Done</option>
+        </select>
+      </div>
+    </div>
+    <div class="field">
+      <label>Details</label>
+      <textarea id="f-details" placeholder="What was asked, who asked, any context..."></textarea>
+    </div>
+    <div class="field-row">
+      <div class="field"><label>Start date</label><input type="date" id="f-start"></div>
+      <div class="field"><label>Due date</label><input type="date" id="f-due"></div>
+    </div>
+    <div class="field">
+      <label>Milestone (optional)</label>
+      <input type="text" id="f-milestone" placeholder="e.g. Draft review, Final sign-off">
+    </div>
+    <div id="activitySection" style="display:none;">
+      <hr class="section-divider">
+      <p class="section-label">Activity &amp; comments</p>
+      <div class="activity-log" id="activityLog"></div>
+      <div class="add-activity-row">
+        <textarea id="newActivityText" placeholder="Add a comment or activity update..."></textarea>
+        <button id="addActivityBtn">Add</button>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <span id="deleteRequestBtn" class="btn-danger" style="display:none;">Delete request</span>
+      <div style="display:flex; gap:10px; margin-left:auto;">
+        <button class="btn-secondary" id="cancelModal">Cancel</button>
+        <button class="btn-primary" id="saveRequestBtn">Save</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- New/Edit Note Modal -->
+<div class="overlay" id="noteOverlay">
+  <div class="modal">
+    <div class="modal-head">
+      <h2 id="noteModalTitle">New note</h2>
+      <button class="icon-btn" id="closeNoteModal">&times;</button>
+    </div>
+    <div class="field"><label>Subject</label><input type="text" id="n-title" placeholder="Short summary of this note"></div>
+    <div class="field-row">
+      <div class="field"><label>Date</label><input type="date" id="n-date"></div>
+      <div class="field">
+        <label>Source</label>
+        <select id="n-source"><option>Email</option><option>Teams</option><option>Meeting</option><option>Call</option><option>Other</option></select>
+      </div>
+    </div>
+    <div class="field"><label>Who / requestor</label><input type="text" id="n-who" placeholder="Name, team, or department"></div>
+    <div class="field"><label>Details</label><textarea id="n-details" placeholder="Full context — what was discussed, decisions made, background info..."></textarea></div>
+    <div class="field">
+      <label>Action items / next steps<span class="hint">What needs to happen next, and by whom</span></label>
+      <textarea id="n-actions" placeholder="e.g. Follow up with vendor by Friday"></textarea>
+    </div>
+    <div class="field-row">
+      <div class="field">
+        <label>Link to request</label>
+        <select id="n-linked"><option value="">— none —</option></select>
+      </div>
+      <div class="field">
+        <label style="visibility:hidden;">.</label>
+        <label style="display:flex; align-items:center; gap:8px; font-family:'Inter',sans-serif; font-weight:400; text-transform:none; letter-spacing:0; font-size:13px; color:var(--ink); padding:9px 0;">
+          <input type="checkbox" id="n-isaction" style="width:16px;height:16px;margin:0;">
+          Flag as action item
+        </label>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <span id="deleteNoteBtn" class="btn-danger" style="display:none;">Delete note</span>
+      <div style="display:flex; gap:10px; margin-left:auto;">
+        <button class="btn-secondary" id="cancelNoteModal">Cancel</button>
+        <button class="btn-primary alt" id="saveNoteBtn">Save</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const STATUS_META = {
+    new:{label:'New', cls:'new'}, progress:{label:'In Progress', cls:'progress'},
+    waiting:{label:'Waiting', cls:'waiting'}, done:{label:'Done', cls:'done'}
+  };
+  const STATUS_ORDER = ['new','progress','waiting','done'];
+
+  let requests = [];
+  let notes = [];
+  let editingRequestId = null;
+  let editingNoteId = null;
+  let sourceFilter = 'all';
+  let accessCode = localStorage.getItem('rb_access_code') || '';
+
+  function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,8); }
+  function fmtDate(iso){
+    if(!iso) return '—';
+    const d = new Date(iso + 'T00:00:00');
+    if(isNaN(d)) return '—';
+    return d.toLocaleDateString(undefined, {month:'short', day:'numeric'});
+  }
+  function fmtTs(iso){
+    const d = new Date(iso);
+    return d.toLocaleDateString(undefined, {month:'short', day:'numeric'}) + ' · ' + d.toLocaleTimeString(undefined, {hour:'numeric', minute:'2-digit'});
+  }
+  function isOverdue(dueIso, status){
+    if(!dueIso || status === 'done') return false;
+    return new Date(dueIso + 'T23:59:59') < new Date();
+  }
+  function escapeHtml(str){
+    const d = document.createElement('div');
+    d.textContent = str == null ? '' : str;
+    return d.innerHTML;
+  }
+
+  // ---------- API layer ----------
+  function setSync(state, msg){
+    const el = document.getElementById('syncPill');
+    el.className = 'sync-pill ' + state;
+    el.textContent = msg;
+  }
+
+  async function apiGet(type){
+    const res = await fetch('/api/data?type=' + type, {
+      headers: { 'x-passcode': accessCode }
+    });
+    if(res.status === 401) throw { unauthorized:true };
+    if(!res.ok) throw new Error('GET ' + type + ' failed: ' + res.status);
+    return await res.json();
+  }
+  async function apiSave(type, data){
+    const res = await fetch('/api/data?type=' + type, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-passcode': accessCode },
+      body: JSON.stringify(data)
+    });
+    if(res.status === 401) throw { unauthorized:true };
+    if(!res.ok) throw new Error('SAVE ' + type + ' failed: ' + res.status);
+    return await res.json();
+  }
+
+  async function loadAll(){
+    setSync('busy', 'syncing…');
+    try{
+      requests = await apiGet('requests');
+      notes = await apiGet('notes');
+      setSync('ok', 'synced');
+      document.getElementById('accessOverlay').classList.remove('open');
+      renderBoard();
+      renderNotes();
+      populateLinkedRequestOptions();
+    }catch(e){
+      if(e && e.unauthorized){
+        document.getElementById('accessOverlay').classList.add('open');
+        document.getElementById('accessError').style.display = 'block';
+        document.getElementById('accessError').textContent = accessCode ? 'Incorrect access code — try again.' : 'This board needs an access code.';
+        setSync('err', 'not connected');
+      } else {
+        console.error(e);
+        setSync('err', 'connection error');
+      }
+    }
+  }
+
+  async function saveRequests(){
+    try{
+      await apiSave('requests', requests);
+      setSync('ok', 'synced');
+    }catch(e){
+      console.error(e);
+      setSync('err', 'save failed — check connection');
+      alert('Could not save to the server. Your change is only in this tab right now — check your connection and try again.');
+    }
+  }
+  async function saveNotes(){
+    try{
+      await apiSave('notes', notes);
+      setSync('ok', 'synced');
+    }catch(e){
+      console.error(e);
+      setSync('err', 'save failed — check connection');
+      alert('Could not save to the server. Your change is only in this tab right now — check your connection and try again.');
+    }
+  }
+
+  document.getElementById('accessSubmit').addEventListener('click', async ()=>{
+    accessCode = document.getElementById('accessCodeInput').value.trim();
+    localStorage.setItem('rb_access_code', accessCode);
+    document.getElementById('accessError').style.display = 'none';
+    await loadAll();
+  });
+
+  // ---------- Tabs ----------
+  document.querySelectorAll('.tab-btn').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+      document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+      document.getElementById('view-' + btn.dataset.view).classList.add('active');
+    });
+  });
+
+  // ---------- Board rendering ----------
+  function renderBoard(){
+    const board = document.getElementById('board');
+    board.innerHTML = '';
+    const filtered = sourceFilter === 'all' ? requests : requests.filter(r=>r.source===sourceFilter);
+    document.getElementById('totalCount').textContent =
+      filtered.filter(r=>r.status!=='done').length + ' open · ' + filtered.length + ' total';
+
+    STATUS_ORDER.forEach(statusKey=>{
+      const meta = STATUS_META[statusKey];
+      const col = document.createElement('div');
+      col.className = 'column';
+      const items = filtered.filter(r=>r.status===statusKey).sort((a,b)=>(a.due||'9999').localeCompare(b.due||'9999'));
+      col.innerHTML = `<div class="column-head"><span class="column-title ${meta.cls}">${meta.label}</span><span class="column-count">${items.length}</span></div>`;
+      if(items.length === 0){
+        const empty = document.createElement('div');
+        empty.className = 'column-empty';
+        empty.textContent = '— empty —';
+        col.appendChild(empty);
+      } else {
+        items.forEach(r=>{
+          const strip = document.createElement('div');
+          strip.className = `strip status-${statusKey}`;
+          const overdue = isOverdue(r.due, r.status);
+          strip.innerHTML = `
+            <p class="strip-title">${escapeHtml(r.title)}</p>
+            <div class="strip-meta-row">
+              <span class="badge">${escapeHtml(r.source)}</span>
+              ${r.milestone ? `<span class="badge milestone">${escapeHtml(r.milestone)}</span>` : ''}
+            </div>
+            <div class="strip-dates">
+              <span>start ${fmtDate(r.start)}</span>
+              <span class="due ${overdue ? 'overdue' : ''}">due ${fmtDate(r.due)}</span>
+            </div>
+            ${r.activity && r.activity.length ? `<div class="strip-activity-hint">${r.activity.length} update${r.activity.length>1?'s':''} logged</div>` : ''}
+          `;
+          strip.addEventListener('click', ()=>openRequestModal(r.id));
+          col.appendChild(strip);
+        });
+      }
+      board.appendChild(col);
+    });
+  }
+
+  document.getElementById('sourceFilter').addEventListener('change', (e)=>{
+    sourceFilter = e.target.value;
+    renderBoard();
+  });
+
+  // ---------- Request Modal ----------
+  const overlay = document.getElementById('requestOverlay');
+  const modalTitle = document.getElementById('modalTitle');
+  const activitySection = document.getElementById('activitySection');
+  const deleteBtn = document.getElementById('deleteRequestBtn');
+
+  function openNewRequestModal(){
+    editingRequestId = null;
+    modalTitle.textContent = 'New request';
+    document.getElementById('f-title').value = '';
+    document.getElementById('f-source').value = 'Email';
+    document.getElementById('f-status').value = 'new';
+    document.getElementById('f-details').value = '';
+    document.getElementById('f-start').value = new Date().toISOString().slice(0,10);
+    document.getElementById('f-due').value = '';
+    document.getElementById('f-milestone').value = '';
+    activitySection.style.display = 'none';
+    deleteBtn.style.display = 'none';
+    overlay.classList.add('open');
+  }
+  function openRequestModal(id){
+    const r = requests.find(x=>x.id===id);
+    if(!r) return;
+    editingRequestId = id;
+    modalTitle.textContent = 'Edit request';
+    document.getElementById('f-title').value = r.title;
+    document.getElementById('f-source').value = r.source;
+    document.getElementById('f-status').value = r.status;
+    document.getElementById('f-details').value = r.details || '';
+    document.getElementById('f-start').value = r.start || '';
+    document.getElementById('f-due').value = r.due || '';
+    document.getElementById('f-milestone').value = r.milestone || '';
+    activitySection.style.display = 'block';
+    deleteBtn.style.display = 'inline';
+    renderActivityLog(r);
+    overlay.classList.add('open');
+  }
+  function renderActivityLog(r){
+    const log = document.getElementById('activityLog');
+    if(!r.activity || r.activity.length === 0){
+      log.innerHTML = '<div class="activity-empty">No activity logged yet</div>';
+      return;
+    }
+    log.innerHTML = r.activity.slice().reverse().map(a=>`
+      <div class="activity-item"><span class="ts">${fmtTs(a.ts)}</span>${escapeHtml(a.text)}</div>
+    `).join('');
+  }
+
+  document.getElementById('newRequestBtn').addEventListener('click', openNewRequestModal);
+  document.getElementById('closeModal').addEventListener('click', ()=>overlay.classList.remove('open'));
+  document.getElementById('cancelModal').addEventListener('click', ()=>overlay.classList.remove('open'));
+  overlay.addEventListener('click', (e)=>{ if(e.target === overlay) overlay.classList.remove('open'); });
+
+  document.getElementById('saveRequestBtn').addEventListener('click', async ()=>{
+    const title = document.getElementById('f-title').value.trim();
+    if(!title){ document.getElementById('f-title').focus(); return; }
+    const data = {
+      title,
+      source: document.getElementById('f-source').value,
+      status: document.getElementById('f-status').value,
+      details: document.getElementById('f-details').value.trim(),
+      start: document.getElementById('f-start').value,
+      due: document.getElementById('f-due').value,
+      milestone: document.getElementById('f-milestone').value.trim()
+    };
+    if(editingRequestId){
+      Object.assign(requests.find(x=>x.id===editingRequestId), data);
+    } else {
+      requests.push(Object.assign({ id: uid(), activity: [] }, data));
+    }
+    await saveRequests();
+    renderBoard();
+    populateLinkedRequestOptions();
+    renderNotes();
+    overlay.classList.remove('open');
+  });
+
+  document.getElementById('addActivityBtn').addEventListener('click', async ()=>{
+    if(!editingRequestId) return;
+    const ta = document.getElementById('newActivityText');
+    const text = ta.value.trim();
+    if(!text) return;
+    const r = requests.find(x=>x.id===editingRequestId);
+    r.activity = r.activity || [];
+    r.activity.push({ id: uid(), text, ts: new Date().toISOString() });
+    ta.value = '';
+    await saveRequests();
+    renderActivityLog(r);
+    renderBoard();
+  });
+
+  deleteBtn.addEventListener('click', async ()=>{
+    if(!editingRequestId) return;
+    requests = requests.filter(r=>r.id !== editingRequestId);
+    await saveRequests();
+    renderBoard();
+    populateLinkedRequestOptions();
+    renderNotes();
+    overlay.classList.remove('open');
+  });
+
+  // ---------- Notes ----------
+  const noteOverlay = document.getElementById('noteOverlay');
+  const noteModalTitle = document.getElementById('noteModalTitle');
+  const deleteNoteBtn = document.getElementById('deleteNoteBtn');
+
+  function populateLinkedRequestOptions(){
+    const sel = document.getElementById('n-linked');
+    const current = sel.value;
+    sel.innerHTML = '<option value="">— none —</option>' + requests.map(r=>`<option value="${r.id}">${escapeHtml(r.title)}</option>`).join('');
+    sel.value = current;
+  }
+
+  function openNewNoteModal(){
+    editingNoteId = null;
+    noteModalTitle.textContent = 'New note';
+    document.getElementById('n-title').value = '';
+    document.getElementById('n-date').value = new Date().toISOString().slice(0,10);
+    document.getElementById('n-source').value = 'Email';
+    document.getElementById('n-who').value = '';
+    document.getElementById('n-details').value = '';
+    document.getElementById('n-actions').value = '';
+    populateLinkedRequestOptions();
+    document.getElementById('n-linked').value = '';
+    document.getElementById('n-isaction').checked = false;
+    deleteNoteBtn.style.display = 'none';
+    noteOverlay.classList.add('open');
+  }
+  function openNoteModal(id){
+    const n = notes.find(x=>x.id===id);
+    if(!n) return;
+    editingNoteId = id;
+    noteModalTitle.textContent = 'Edit note';
+    document.getElementById('n-title').value = n.title || '';
+    document.getElementById('n-date').value = n.date || '';
+    document.getElementById('n-source').value = n.source || 'Email';
+    document.getElementById('n-who').value = n.who || '';
+    document.getElementById('n-details').value = n.details || '';
+    document.getElementById('n-actions').value = n.actions || '';
+    populateLinkedRequestOptions();
+    document.getElementById('n-linked').value = n.linkedRequestId || '';
+    document.getElementById('n-isaction').checked = !!n.isAction;
+    deleteNoteBtn.style.display = 'inline';
+    noteOverlay.classList.add('open');
+  }
+
+  document.getElementById('newNoteBtn').addEventListener('click', openNewNoteModal);
+  document.getElementById('closeNoteModal').addEventListener('click', ()=>noteOverlay.classList.remove('open'));
+  document.getElementById('cancelNoteModal').addEventListener('click', ()=>noteOverlay.classList.remove('open'));
+  noteOverlay.addEventListener('click', (e)=>{ if(e.target === noteOverlay) noteOverlay.classList.remove('open'); });
+
+  document.getElementById('saveNoteBtn').addEventListener('click', async ()=>{
+    const title = document.getElementById('n-title').value.trim();
+    if(!title){ document.getElementById('n-title').focus(); return; }
+    const data = {
+      title,
+      date: document.getElementById('n-date').value,
+      source: document.getElementById('n-source').value,
+      who: document.getElementById('n-who').value.trim(),
+      details: document.getElementById('n-details').value.trim(),
+      actions: document.getElementById('n-actions').value.trim(),
+      linkedRequestId: document.getElementById('n-linked').value || null,
+      isAction: document.getElementById('n-isaction').checked
+    };
+    if(editingNoteId){
+      Object.assign(notes.find(x=>x.id===editingNoteId), data);
+    } else {
+      notes.push(Object.assign({ id: uid(), done:false, ts:new Date().toISOString() }, data));
+    }
+    await saveNotes();
+    renderNotes();
+    noteOverlay.classList.remove('open');
+  });
+
+  deleteNoteBtn.addEventListener('click', async ()=>{
+    if(!editingNoteId) return;
+    notes = notes.filter(n=>n.id !== editingNoteId);
+    await saveNotes();
+    renderNotes();
+    noteOverlay.classList.remove('open');
+  });
+
+  function renderNotes(){
+    const list = document.getElementById('notesList');
+    document.getElementById('notesCount').textContent = notes.length + ' note' + (notes.length===1?'':'s');
+    if(notes.length === 0){
+      list.innerHTML = `<div class="empty-state"><div class="big">No notes yet</div>Use "+ New note" to capture details with the full template.</div>`;
+      return;
+    }
+    const sorted = notes.slice().sort((a,b)=> new Date(b.ts) - new Date(a.ts));
+    list.innerHTML = sorted.map(n=>{
+      const linkedReq = n.linkedRequestId ? requests.find(r=>r.id===n.linkedRequestId) : null;
+      return `
+      <div class="note-card ${n.isAction ? 'action' : ''} ${n.done ? 'done' : ''}" data-id="${n.id}">
+        <div class="note-card-head">
+          <div class="note-check ${n.done ? 'checked' : ''}" data-action="toggle">${n.done ? '✓' : ''}</div>
+          <div style="flex:1;">
+            <p class="note-title">${escapeHtml(n.title)}</p>
+            <div class="note-meta-row">
+              <span class="badge">${escapeHtml(n.source || '')}</span>
+              ${n.who ? `<span class="badge">${escapeHtml(n.who)}</span>` : ''}
+              ${n.isAction ? '<span class="badge milestone">ACTION ITEM</span>' : ''}
+              ${linkedReq ? `<span class="badge linked" data-action="open-linked">↳ ${escapeHtml(linkedReq.title)}</span>` : ''}
+            </div>
+          </div>
+          <button class="note-del" data-action="delete">&times;</button>
+        </div>
+        ${n.details ? `<div class="note-details"><span class="note-details-label">Details</span>${escapeHtml(n.details)}</div>` : ''}
+        ${n.actions ? `<div class="note-details"><span class="note-details-label">Action items / next steps</span>${escapeHtml(n.actions)}</div>` : ''}
+        <div class="note-foot"><span class="note-ts">${fmtDate(n.date)} · logged ${fmtTs(n.ts)}</span></div>
+      </div>
+    `;}).join('');
+  }
+
+  document.getElementById('notesList').addEventListener('click', async (e)=>{
+    const card = e.target.closest('.note-card');
+    if(!card) return;
+    const id = card.dataset.id;
+    const note = notes.find(n=>n.id===id);
+    if(!note) return;
+    if(e.target.dataset.action === 'toggle'){ note.done = !note.done; await saveNotes(); renderNotes(); return; }
+    if(e.target.dataset.action === 'delete'){ notes = notes.filter(n=>n.id!==id); await saveNotes(); renderNotes(); return; }
+    if(e.target.dataset.action === 'open-linked'){ if(note.linkedRequestId) openRequestModal(note.linkedRequestId); return; }
+    openNoteModal(id);
+  });
+
+  // ---------- Manual export / import (belt-and-suspenders, on top of the server as source of truth) ----------
+  document.getElementById('exportBtn').addEventListener('click', ()=>{
+    const payload = { exportedAt:new Date().toISOString(), requests, notes };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], {type:'application/json'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `heilind-request-board-backup-${new Date().toISOString().slice(0,10)}.json`;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  });
+  document.getElementById('importBtn').addEventListener('click', ()=>{ document.getElementById('importFile').click(); });
+  document.getElementById('importFile').addEventListener('change', (e)=>{
+    const file = e.target.files[0];
+    if(!file) return;
+    const reader = new FileReader();
+    reader.onload = async (evt)=>{
+      let parsed;
+      try{ parsed = JSON.parse(evt.target.result); }
+      catch(err){ alert('That file is not valid JSON.'); e.target.value=''; return; }
+      if(!parsed || !Array.isArray(parsed.requests) || !Array.isArray(parsed.notes)){
+        alert('That file does not look like a Request Board backup.'); e.target.value=''; return;
+      }
+      const choice = prompt('Type "merge" to add these into the shared board (skipping duplicates), or "replace" to overwrite everything on the server.', 'merge');
+      if(choice === null){ e.target.value=''; return; }
+      const mode = choice.trim().toLowerCase();
+      if(mode === 'replace'){
+        requests = parsed.requests; notes = parsed.notes;
+      } else if(mode === 'merge'){
+        const existingReqIds = new Set(requests.map(r=>r.id));
+        parsed.requests.forEach(r=>{ if(!existingReqIds.has(r.id)) requests.push(r); });
+        const existingNoteIds = new Set(notes.map(n=>n.id));
+        parsed.notes.forEach(n=>{ if(!existingNoteIds.has(n.id)) notes.push(n); });
+      } else { alert('Cancelled — type "merge" or "replace".'); e.target.value=''; return; }
+      await saveRequests(); await saveNotes();
+      renderBoard(); populateLinkedRequestOptions(); renderNotes();
+      e.target.value='';
+      alert('Import complete — saved to the shared board.');
+    };
+    reader.readAsText(file);
+  });
+
+  // ---------- Init ----------
+  loadAll();
+})();
+</script>
+</body>
+</html>
